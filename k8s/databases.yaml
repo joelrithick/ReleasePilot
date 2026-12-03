@@ -1,0 +1,288 @@
+---
+# releases-db
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: releases-db-pvc
+  namespace: releasepilot
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: releases-db
+  namespace: releasepilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: releases-db
+  template:
+    metadata:
+      labels:
+        app: releases-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: releases_db
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_PASSWORD
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: releases-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: releases-db-service
+  namespace: releasepilot
+spec:
+  selector:
+    app: releases-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+---
+# deployments-db
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: deployments-db-pvc
+  namespace: releasepilot
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployments-db
+  namespace: releasepilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: deployments-db
+  template:
+    metadata:
+      labels:
+        app: deployments-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: deployments_db
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_PASSWORD
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: deployments-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deployments-db-service
+  namespace: releasepilot
+spec:
+  selector:
+    app: deployments-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+---
+# health-db
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: health-db-pvc
+  namespace: releasepilot
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: health-db
+  namespace: releasepilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: health-db
+  template:
+    metadata:
+      labels:
+        app: health-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: health_db
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_PASSWORD
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: health-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: health-db-service
+  namespace: releasepilot
+spec:
+  selector:
+    app: health-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+---
+# notifications-db
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notifications-db-pvc
+  namespace: releasepilot
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications-db
+  namespace: releasepilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notifications-db
+  template:
+    metadata:
+      labels:
+        app: notifications-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: notifications_db
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_USER
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_PASSWORD
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: notifications-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications-db-service
+  namespace: releasepilot
+spec:
+  selector:
+    app: notifications-db
+  ports:
+  - port: 5432
+    targetPort: 5432

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: releasepilot-config
+  namespace: releasepilot
+data:
+  RABBITMQ_HOST: rabbitmq-service
+  RABBITMQ_USER: guest
+  HEALTH_EVAL_URL: http://health-evaluation-service:8083
+  RELEASE_MGMT_URL: http://release-management-service:8081

@@ -1,0 +1,204 @@
+services:
+
+  # ── Databases ────────────────────────────────────────────────────────────────
+
+  releases-db:
+    image: postgres:15-alpine
+    container_name: releases-db
+    environment:
+      POSTGRES_DB: releases_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - releases-data:/var/lib/postgresql/data
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  deployments-db:
+    image: postgres:15-alpine
+    container_name: deployments-db
+    environment:
+      POSTGRES_DB: deployments_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - deployments-data:/var/lib/postgresql/data
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  health-db:
+    image: postgres:15-alpine
+    container_name: health-db
+    environment:
+      POSTGRES_DB: health_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - health-data:/var/lib/postgresql/data
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notifications-db:
+    image: postgres:15-alpine
+    container_name: notifications-db
+    environment:
+      POSTGRES_DB: notifications_db
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - notifications-data:/var/lib/postgresql/data
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Message Broker ───────────────────────────────────────────────────────────
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Application Services ─────────────────────────────────────────────────────
+
+  release-management-service:
+    image: joelrithick/releasepilot-release-management-service:${VERSION:-1.0.0}
+    build:
+      context: ./release-management-service
+    container_name: release-management-service
+    ports:
+      - "8081:8081"
+    environment:
+      DB_HOST: releases-db
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+    depends_on:
+      releases-db:
+        condition: service_healthy
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  health-evaluation-service:
+    image: joelrithick/releasepilot-health-evaluation-service:${VERSION:-1.0.0}
+    build:
+      context: ./health-evaluation-service
+    container_name: health-evaluation-service
+    ports:
+      - "8083:8083"
+    environment:
+      DB_HOST: health-db
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+    depends_on:
+      health-db:
+        condition: service_healthy
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  deployment-orchestration-service:
+    image: joelrithick/releasepilot-deployment-orchestration-service:${VERSION:-1.0.0}
+    build:
+      context: ./deployment-orchestration-service
+    container_name: deployment-orchestration-service
+    ports:
+      - "8082:8082"
+    environment:
+      DB_HOST: deployments-db
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      HEALTH_EVAL_URL: http://health-evaluation-service:8083
+      RELEASE_MGMT_URL: http://release-management-service:8081
+    depends_on:
+      deployments-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      release-management-service:
+        condition: service_healthy
+      health-evaluation-service:
+        condition: service_healthy
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  notification-service:
+    image: joelrithick/releasepilot-notification-service:${VERSION:-1.0.0}
+    build:
+      context: ./notification-service
+    container_name: notification-service
+    ports:
+      - "8084:8084"
+    environment:
+      DB_HOST: notifications-db
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+    depends_on:
+      notifications-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - releasepilot-net
+
+networks:
+  releasepilot-net:
+    driver: bridge
+
+volumes:
+  releases-data:
+  deployments-data:
+  health-data:
+  notifications-data:

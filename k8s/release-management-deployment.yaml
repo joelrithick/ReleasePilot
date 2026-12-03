@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: release-management-service
+  namespace: releasepilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: release-management-service
+  template:
+    metadata:
+      labels:
+        app: release-management-service
+    spec:
+      containers:
+      - name: release-management-service
+        image: joelrithick/releasepilot-release-management-service:1.0.0
+        ports:
+        - containerPort: 8081
+        env:
+        - name: DB_HOST
+          value: releases-db-service
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: releasepilot-secret
+              key: DB_PASSWORD
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8081
+          initialDelaySeconds: 40
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8081
+          initialDelaySeconds: 30
+          periodSeconds: 5
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: release-management-service
+  namespace: releasepilot
+spec:
+  selector:
+    app: release-management-service
+  ports:
+  - port: 8081
+    targetPort: 8081
+  type: ClusterIP
