@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -109,5 +110,25 @@ public class HealthEvalService {
         if (maxErrorRate != null) threshold.setMaxErrorRate(maxErrorRate);
         if (maxLatencyMs != null) threshold.setMaxLatencyMs(maxLatencyMs);
         return thresholdRepository.save(threshold);
+    }
+
+    public List<HealthMetrics> getAllMetrics() {
+        return metricsRepository.findAllByOrderByRecordedAtDesc();
+    }
+
+    public List<HealthMetrics> getMetricsByDeployment(String deploymentId) {
+        return metricsRepository.findByDeploymentIdOrderByRecordedAtDesc(deploymentId);
+    }
+
+    public Map<String, Object> getThresholds() {
+        Threshold threshold = thresholdRepository.findTopByOrderByUpdatedAtDesc()
+                .orElse(Threshold.builder()
+                        .maxErrorRate(new BigDecimal("5.0"))
+                        .maxLatencyMs(2000)
+                        .build());
+        Map<String, Object> result = new HashMap<>();
+        result.put("maxErrorRate", threshold.getMaxErrorRate());
+        result.put("maxLatencyMs", threshold.getMaxLatencyMs());
+        return result;
     }
 }

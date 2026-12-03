@@ -16,7 +16,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
 
     public List<Notification> findAll() {
-        return notificationRepository.findAll();
+        return notificationRepository.findAllByOrderByReceivedAtDesc();
     }
 
     public Notification findById(UUID id) {
@@ -37,5 +37,24 @@ public class NotificationService {
                 .message(message)
                 .build();
         return notificationRepository.save(notification);
+    }
+
+    @Transactional
+    public Notification markRead(UUID id) {
+        Notification n = findById(id);
+        n.setRead(true);
+        return notificationRepository.save(n);
+    }
+
+    @Transactional
+    public int markAllRead() {
+        List<Notification> unread = notificationRepository.findByReadFalseOrderByReceivedAtDesc();
+        unread.forEach(n -> n.setRead(true));
+        notificationRepository.saveAll(unread);
+        return unread.size();
+    }
+
+    public List<Notification> findUnread() {
+        return notificationRepository.findByReadFalseOrderByReceivedAtDesc();
     }
 }

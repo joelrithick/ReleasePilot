@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -23,6 +24,16 @@ public class HealthEvalController {
         BigDecimal errorRate = new BigDecimal(body.get("errorRate").toString());
         int avgLatencyMs = Integer.parseInt(body.get("avgLatencyMs").toString());
         return ResponseEntity.ok(healthEvalService.ingestMetrics(deploymentId, errorRate, avgLatencyMs));
+    }
+
+    @GetMapping("/metrics")
+    public ResponseEntity<List<HealthMetrics>> getAllMetrics() {
+        return ResponseEntity.ok(healthEvalService.getAllMetrics());
+    }
+
+    @GetMapping("/{deploymentId}/metrics")
+    public ResponseEntity<List<HealthMetrics>> getMetricsByDeployment(@PathVariable String deploymentId) {
+        return ResponseEntity.ok(healthEvalService.getMetricsByDeployment(deploymentId));
     }
 
     @GetMapping("/{deploymentId}/evaluate")
@@ -42,5 +53,10 @@ public class HealthEvalController {
         Integer maxLatencyMs = body.containsKey("maxLatencyMs")
                 ? Integer.parseInt(body.get("maxLatencyMs").toString()) : null;
         return ResponseEntity.ok(healthEvalService.updateThresholds(maxErrorRate, maxLatencyMs));
+    }
+
+    @GetMapping("/thresholds")
+    public ResponseEntity<Map<String, Object>> getThresholds() {
+        return ResponseEntity.ok(healthEvalService.getThresholds());
     }
 }

@@ -31,6 +31,10 @@ public class Notification {
 
     private String message;
 
+    @Column(name = "is_read", nullable = false)
+    @Builder.Default
+    private boolean read = false;
+
     @Column(name = "received_at")
     private LocalDateTime receivedAt;
 

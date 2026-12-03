@@ -9,4 +9,6 @@ import java.util.UUID;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
     List<Notification> findByDeploymentIdOrderByReceivedAtDesc(String deploymentId);
+    List<Notification> findByReadFalseOrderByReceivedAtDesc();
+    List<Notification> findAllByOrderByReceivedAtDesc();
 }

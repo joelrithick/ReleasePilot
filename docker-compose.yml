@@ -89,6 +89,40 @@ services:
       timeout: 5s
       retries: 10
 
+  # ── API Gateway ──────────────────────────────────────────────────────────────
+
+  gateway:
+    image: nginx:alpine
+    container_name: releasepilot-gateway
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      release-management-service:
+        condition: service_healthy
+      deployment-orchestration-service:
+        condition: service_healthy
+      health-evaluation-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
+    networks:
+      - releasepilot-net
+
+  # ── Frontend ──────────────────────────────────────────────────────────────────
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: releasepilot-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+    networks:
+      - releasepilot-net
+
   # ── Application Services ─────────────────────────────────────────────────────
 
   release-management-service:

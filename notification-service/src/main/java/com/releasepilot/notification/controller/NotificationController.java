@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -25,8 +26,24 @@ public class NotificationController {
         return ResponseEntity.ok(notificationService.findAll());
     }
 
+    @GetMapping("/unread")
+    public ResponseEntity<List<Notification>> getUnread() {
+        return ResponseEntity.ok(notificationService.findUnread());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Notification> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(notificationService.findById(id));
+    }
+
+    @PatchMapping("/{id}/read")
+    public ResponseEntity<Notification> markRead(@PathVariable UUID id) {
+        return ResponseEntity.ok(notificationService.markRead(id));
+    }
+
+    @PatchMapping("/read-all")
+    public ResponseEntity<Map<String, Object>> markAllRead() {
+        int count = notificationService.markAllRead();
+        return ResponseEntity.ok(Map.of("markedRead", count));
     }
 }
