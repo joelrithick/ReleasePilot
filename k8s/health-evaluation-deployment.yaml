@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: health-evaluation-service
-        image: joelrithick/releasepilot-health-evaluation-service:1.0.0
+        image: joelrithick/releasepilot-health-evaluation-service:1.0.1
         ports:
         - containerPort: 8083
         env:

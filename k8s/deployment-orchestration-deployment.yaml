@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: deployment-orchestration-service
-        image: joelrithick/releasepilot-deployment-orchestration-service:1.0.0
+        image: joelrithick/releasepilot-deployment-orchestration-service:1.0.1
         ports:
         - containerPort: 8082
         env:
