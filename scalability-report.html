@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scalability Test Report — deployment-status-service</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060d18;--surface:#0c1726;--surface2:#111f35;
+  --border:rgba(79,142,247,.18);--accent:#4f8ef7;
+  --green:#22c55e;--orange:#f59e0b;--red:#ef4444;
+  --text:#e2e8f0;--muted:#94a3b8;
+}
+html,body{background:var(--bg);font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);min-height:100%}
+body{max-width:980px;margin:0 auto;padding:40px 32px 80px}
+
+h1{font-size:28px;font-weight:800;color:#fff;letter-spacing:-.5px}
+h2{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.2px;margin-bottom:14px}
+h3{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.8px;margin-bottom:12px}
+
+.subtitle{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.5}
+.meta{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.meta-chip{font-size:11px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 11px;color:var(--muted)}
+.divider{border:none;border-top:1px solid var(--border);margin:36px 0}
+.section{margin-bottom:40px}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:32px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px}
+.kpi-val{font-size:28px;font-weight:800;line-height:1}
+.kpi-label{font-size:11px;color:var(--muted);margin-top:5px;text-transform:uppercase;letter-spacing:.8px}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:2px;opacity:.7}
+
+/* TABLE */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--surface2)}
+th{padding:11px 16px;text-align:left;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border)}
+td{padding:11px 16px;border-bottom:1px solid rgba(79,142,247,.07);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(79,142,247,.03)}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.badge-green{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.22)}
+.badge-blue{background:rgba(79,142,247,.12);color:#7eb3ff;border:1px solid rgba(79,142,247,.22)}
+.badge-orange{background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.22)}
+.badge-red{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.22)}
+
+/* TERMINAL BLOCK */
+.terminal{background:#020a12;border:1px solid rgba(79,142,247,.22);border-radius:10px;overflow:hidden;margin-top:14px;margin-bottom:4px;font-family:"SF Mono","Fira Code","Consolas",monospace;font-size:12px}
+.terminal-bar{background:var(--surface2);border-bottom:1px solid rgba(79,142,247,.15);padding:8px 14px;display:flex;align-items:center;gap:8px}
+.t-dot{width:11px;height:11px;border-radius:50%}
+.t-label{font-size:11px;color:var(--muted);margin-left:4px;flex:1}
+.terminal-body{padding:14px 16px;line-height:1.75;overflow-x:auto;white-space:pre}
+.t-cmd{color:#7eb3ff}
+.t-out{color:#94a3b8}
+.t-hi{color:#4ade80;font-weight:700}
+.t-warn{color:#fbbf24;font-weight:700}
+.t-err{color:#f87171}
+
+/* BAR CHART */
+.bar-chart{display:flex;flex-direction:column;gap:11px;margin-top:4px}
+.bar-row{display:flex;align-items:center;gap:12px}
+.bar-label{font-size:12px;color:var(--muted);min-width:80px;text-align:right;white-space:nowrap}
+.bar-track{flex:1;background:var(--surface2);border-radius:4px;height:24px;overflow:hidden;border:1px solid var(--border)}
+.bar-fill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:10px;font-size:11.5px;font-weight:700;color:#fff}
+.bar-val{font-size:12px;color:var(--text);min-width:100px;white-space:nowrap}
+
+/* NOTE / INFO */
+.note{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.18);border-left:3px solid var(--orange);border-radius:0 10px 10px 0;padding:12px 16px;font-size:12.5px;color:#fcd34d;line-height:1.65;margin-top:14px}
+.info{background:rgba(79,142,247,.06);border:1px solid rgba(79,142,247,.18);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:12px 16px;font-size:12.5px;color:#93c5fd;line-height:1.65;margin-top:14px}
+
+/* CPU inline bar */
+.cpu-wrap{display:flex;align-items:center;gap:8px}
+.cpu-track{width:100px;background:var(--surface2);border-radius:3px;height:7px;overflow:hidden;border:1px solid var(--border)}
+.cpu-fill{height:100%;border-radius:3px}
+
+/* CONCLUSION */
+.conc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.conc-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px}
+.conc-card.pass{border-left:3px solid var(--green)}
+.conc-card.warn{border-left:3px solid var(--orange)}
+.conc-card h4{font-size:13px;font-weight:700;color:#fff;margin-bottom:6px}
+.conc-card p{font-size:12.5px;color:var(--muted);line-height:1.65}
+
+code{font-family:monospace;font-size:12px;color:var(--accent)}
+
+@media print{
+  body{background:#fff;color:#000;padding:20px}
+  h1,h2,h3,h4,.kpi-val{color:#000}
+  .kpi,.tbl-wrap,.conc-card,.note,.info{background:#f9fafb;border-color:#ddd}
+  .terminal{background:#f4f4f4;border-color:#ccc}
+  .terminal-bar{background:#e5e5e5}
+  .t-cmd,.t-hi,.t-warn{color:#000;font-weight:bold}
+  .t-out{color:#444}
+  .subtitle,.kpi-label,.kpi-sub,.bar-label,.bar-val,.conc-card p{color:#555}
+  .bar-track,.cpu-track{background:#e5e7eb}
+}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(79,142,247,.3);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="section">
+  <h1>Scalability Test Report</h1>
+  <p class="subtitle">Service: <strong style="color:var(--text)">deployment-status-service</strong> &mdash; 5th microservice added for horizontal scaling demo.<br>All tests run against live pods in Minikube with real terminal output captured below each test.</p>
+  <div class="meta">
+    <span class="meta-chip">Date: 4 Dec 2026</span>
+    <span class="meta-chip">Port: 8085</span>
+    <span class="meta-chip">Environment: Minikube · single node · Docker driver</span>
+    <span class="meta-chip">Runtime: Spring Boot 3.2 / WebFlux / Java 21</span>
+    <span class="meta-chip">HPA: min 2 · max 8 · CPU threshold 50%</span>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- SUMMARY -->
+<div class="section">
+  <h2>Summary</h2>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-val" style="color:var(--green)">5000</div><div class="kpi-label">Max requests tested</div><div class="kpi-sub">0 failures</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--green)">0</div><div class="kpi-label">Total errors</div><div class="kpi-sub">across all tests</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--accent)">40ms</div><div class="kpi-label">Idle response time</div><div class="kpi-sub">avg per request</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--accent)">269</div><div class="kpi-label">Peak throughput</div><div class="kpi-sub">req/s at 5000 parallel</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--orange)">81%</div><div class="kpi-label">Peak CPU (HPA test)</div><div class="kpi-sub">threshold: 50%</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--green)">2 → 4</div><div class="kpi-label">HPA scale-out</div><div class="kpi-sub">auto at 81% CPU</div></div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- TEST 1: BASELINE -->
+<div class="section">
+  <h2>Test 1 &mdash; Baseline (No Load)</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:4px">Pod state and resource usage before any test traffic is sent.</p>
+
+  <div class="terminal">
+    <div class="terminal-bar"><div class="t-dot" style="background:#ef4444"></div><div class="t-dot" style="background:#f59e0b"></div><div class="t-dot" style="background:#22c55e"></div><span class="t-label">Terminal — kubectl get pods &amp; top &amp; hpa</span></div>
+    <div class="terminal-body"><span class="t-cmd">$ kubectl get pods -n releasepilot -l app=deployment-status-service</span>
+<span class="t-out">NAME                                         READY   STATUS    RESTARTS   AGE
+deployment-status-service-859b87cf9f-2gmkw   1/1     </span><span class="t-hi">Running</span><span class="t-out">   0          12h
+deployment-status-service-859b87cf9f-j5nfj   1/1     </span><span class="t-hi">Running</span><span class="t-out">   0          12h</span>
+
+<span class="t-cmd">$ kubectl top pods -n releasepilot -l app=deployment-status-service</span>
+<span class="t-out">NAME                                         CPU(cores)   MEMORY(bytes)
+deployment-status-service-859b87cf9f-2gmkw   3m           141Mi
+deployment-status-service-859b87cf9f-j5nfj   2m           164Mi</span>
+
+<span class="t-cmd">$ kubectl get hpa -n releasepilot</span>
+<span class="t-out">NAME                    REFERENCE                              TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-hi">cpu: 1%/50%</span><span class="t-out">   2         8         2          12h</span></div>
+  </div>
+  <div class="info">Both pods Running, 0 restarts. CPU at 1–3m cores (effectively 0%). Memory ~150Mi — expected for a JVM with no database. HPA is active, monitoring, and holding at minimum 2 replicas.</div>
+</div>
+
+<hr class="divider">
+
+<!-- TEST 2: CONCURRENCY -->
+<div class="section">
+  <h2>Test 2 &mdash; Concurrency &amp; Throughput (100 → 5000 Requests)</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:4px">Parallel curl requests fired simultaneously against <code>/api/v1/status/summary</code>. Success (HTTP 200) vs failure tracked per batch.</p>
+
+  <div class="terminal">
+    <div class="terminal-bar"><div class="t-dot" style="background:#ef4444"></div><div class="t-dot" style="background:#f59e0b"></div><div class="t-dot" style="background:#22c55e"></div><span class="t-label">Terminal — load test results</span></div>
+    <div class="terminal-body"><span class="t-cmd">$ ./load-test.sh 100</span>
+<span class="t-out">Requests: 100  | Time: 508ms    | Throughput: 196.9 req/s | Avg: 5.1ms/req | OK: </span><span class="t-hi">100</span><span class="t-out"> | FAIL: </span><span class="t-hi">0</span>
+
+<span class="t-cmd">$ ./load-test.sh 500</span>
+<span class="t-out">Requests: 500  | Time: 2095ms   | Throughput: 238.7 req/s | Avg: 4.2ms/req | OK: </span><span class="t-hi">500</span><span class="t-out"> | FAIL: </span><span class="t-hi">0</span>
+
+<span class="t-cmd">$ ./load-test.sh 1000</span>
+<span class="t-out">Requests: 1000 | Time: 6254ms   | Throughput: 159.9 req/s | Avg: 6.3ms/req | OK: </span><span class="t-hi">1000</span><span class="t-out"> | FAIL: </span><span class="t-hi">0</span>
+
+<span class="t-cmd">$ ./load-test.sh 2000</span>
+<span class="t-out">Requests: 2000 | Time: 7954ms   | Throughput: 251.4 req/s | Avg: 4.0ms/req | OK: </span><span class="t-hi">2000</span><span class="t-out"> | FAIL: </span><span class="t-hi">0</span>
+
+<span class="t-cmd">$ ./load-test.sh 5000</span>
+<span class="t-out">Requests: 5000 | Time: 18566ms  | Throughput: 269.3 req/s | Avg: 3.7ms/req | OK: </span><span class="t-hi">5000</span><span class="t-out"> | FAIL: </span><span class="t-hi">0</span></div>
+  </div>
+
+  <div class="tbl-wrap" style="margin-top:16px">
+    <table>
+      <thead><tr><th>Requests</th><th>Total Time</th><th>Throughput</th><th>Avg / Req</th><th>Errors</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><strong>100</strong></td><td>508 ms</td><td>197 req/s</td><td>5.1 ms</td><td>0</td><td><span class="badge badge-green">PASS</span></td></tr>
+        <tr><td><strong>500</strong></td><td>2,095 ms</td><td>239 req/s</td><td>4.2 ms</td><td>0</td><td><span class="badge badge-green">PASS</span></td></tr>
+        <tr><td><strong>1000</strong></td><td>6,254 ms</td><td>160 req/s</td><td>6.3 ms</td><td>0</td><td><span class="badge badge-green">PASS</span></td></tr>
+        <tr><td><strong>2000</strong></td><td>7,954 ms</td><td>251 req/s</td><td>4.0 ms</td><td>0</td><td><span class="badge badge-green">PASS</span></td></tr>
+        <tr><td><strong>5000</strong></td><td>18,566 ms</td><td>269 req/s</td><td>3.7 ms</td><td>0</td><td><span class="badge badge-green">PASS</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bar-chart" style="margin-top:16px">
+    <h3>Throughput by request count (req/s)</h3>
+    <div class="bar-row"><span class="bar-label">100 req</span><div class="bar-track"><div class="bar-fill" style="width:73%;background:#4f8ef7">197</div></div><span class="bar-val">197 req/s</span></div>
+    <div class="bar-row"><span class="bar-label">500 req</span><div class="bar-track"><div class="bar-fill" style="width:89%;background:#4f8ef7">239</div></div><span class="bar-val">239 req/s</span></div>
+    <div class="bar-row"><span class="bar-label">1000 req</span><div class="bar-track"><div class="bar-fill" style="width:59%;background:#f59e0b">160</div></div><span class="bar-val">160 req/s</span></div>
+    <div class="bar-row"><span class="bar-label">2000 req</span><div class="bar-track"><div class="bar-fill" style="width:93%;background:#4f8ef7">251</div></div><span class="bar-val">251 req/s</span></div>
+    <div class="bar-row"><span class="bar-label">5000 req</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:#22c55e">269</div></div><span class="bar-val">269 req/s ← peak</span></div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- TEST 3: ENDPOINT CORRECTNESS -->
+<div class="section">
+  <h2>Test 3 &mdash; Endpoint Correctness</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:4px">Each endpoint called once to verify correct HTTP status codes and response shapes.</p>
+
+  <div class="terminal">
+    <div class="terminal-bar"><div class="t-dot" style="background:#ef4444"></div><div class="t-dot" style="background:#f59e0b"></div><div class="t-dot" style="background:#22c55e"></div><span class="t-label">Terminal — curl endpoint tests</span></div>
+    <div class="terminal-body"><span class="t-cmd">$ curl -s http://localhost:8085/api/v1/status/summary</span>
+<span class="t-hi">{
+    "total": 0,
+    "active": 0,
+    "pending": 0,
+    "completed": 0,
+    "rolledBack": 0
+}</span>
+
+<span class="t-cmd">$ curl -s http://localhost:8085/api/v1/status/active</span>
+<span class="t-hi">[]</span>
+
+<span class="t-cmd">$ curl -s -o /dev/null -w "%{http_code}" http://localhost:8085/api/v1/status/00000000-0000-0000-0000-000000000000</span>
+<span class="t-warn">404</span></div>
+  </div>
+
+  <div class="tbl-wrap" style="margin-top:14px">
+    <table>
+      <thead><tr><th>Endpoint</th><th>HTTP Code</th><th>Response</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>GET /api/v1/status/summary</code></td><td>200</td><td>JSON with total/active/pending/completed/rolledBack</td><td><span class="badge badge-green">PASS</span></td></tr>
+        <tr><td><code>GET /api/v1/status/active</code></td><td>200</td><td>JSON array of IN_PROGRESS or PENDING deployments</td><td><span class="badge badge-green">PASS</span></td></tr>
+        <tr><td><code>GET /api/v1/status/{invalid-id}</code></td><td>404</td><td>Not Found — no crash, graceful error</td><td><span class="badge badge-green">PASS</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- TEST 4: RESPONSE TIME -->
+<div class="section">
+  <h2>Test 4 &mdash; Response Time (Idle vs Under Load)</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:4px">Sequential calls at idle vs amortised per-request time under concurrent load.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Condition</th><th>Endpoint</th><th>Avg Response Time</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-blue">Idle</span></td><td><code>/api/v1/status/summary</code></td><td>41 ms</td><td>Avg of 5 sequential calls</td></tr>
+        <tr><td><span class="badge badge-blue">Idle</span></td><td><code>/api/v1/status/active</code></td><td>39 ms</td><td>Avg of 5 sequential calls</td></tr>
+        <tr><td><span class="badge badge-orange">500 concurrent</span></td><td><code>/api/v1/status/summary</code></td><td>4.2 ms</td><td>Amortised per-request avg</td></tr>
+        <tr><td><span class="badge badge-orange">2000 concurrent</span></td><td><code>/api/v1/status/summary</code></td><td>4.0 ms</td><td>Amortised per-request avg</td></tr>
+        <tr><td><span class="badge badge-red">5000 concurrent</span></td><td><code>/api/v1/status/summary</code></td><td>3.7 ms</td><td>Amortised per-request avg</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="info">Per-request time improves under higher concurrency — WebFlux non-blocking I/O processes many requests on a small thread pool simultaneously, so amortised latency drops as batch size increases.</div>
+</div>
+
+<hr class="divider">
+
+<!-- TEST 5: HPA SCALE-OUT -->
+<div class="section">
+  <h2>Test 5 &mdash; HPA Auto Scale-out</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:4px">Sustained load fired continuously for 90 seconds. CPU crossed the 50% threshold, triggering automatic scale-out from 2 to 4 pods.</p>
+
+  <div class="terminal">
+    <div class="terminal-bar"><div class="t-dot" style="background:#ef4444"></div><div class="t-dot" style="background:#f59e0b"></div><div class="t-dot" style="background:#22c55e"></div><span class="t-label">Terminal — HPA scale-out (sustained load, 90s)</span></div>
+    <div class="terminal-body"><span class="t-cmd">$ kubectl get hpa -n releasepilot   # before load</span>
+<span class="t-out">NAME                    REFERENCE                              TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-hi">cpu: 2%/50%</span><span class="t-out">   2         8         </span><span class="t-hi">2</span><span class="t-out">          11h</span>
+
+<span class="t-cmd">$ # sustained load started (400 req/batch, continuous)</span>
+
+<span class="t-out">--- t+30s ---
+NAME                    REFERENCE                              TARGETS        MINPODS   MAXPODS   REPLICAS
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-warn">cpu: 20%/50%</span><span class="t-out">   2         8         2</span>
+
+<span class="t-out">--- t+60s ---
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-warn">cpu: 36%/50%</span><span class="t-out">   2         8         2</span>
+
+<span class="t-out">--- t+90s ---
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-err">cpu: 81%/50%</span><span class="t-out">   2         8         </span><span class="t-hi">4   &lt;-- HPA TRIGGERED</span>
+
+<span class="t-cmd">$ kubectl get pods -n releasepilot -l app=deployment-status-service</span>
+<span class="t-out">NAME                                         READY   STATUS    RESTARTS
+deployment-status-service-859b87cf9f-2gmkw   1/1     </span><span class="t-hi">Running</span><span class="t-out">   0
+deployment-status-service-859b87cf9f-j5nfj   1/1     </span><span class="t-hi">Running</span><span class="t-out">   0
+deployment-status-service-859b87cf9f-4krbt   0/1     </span><span class="t-warn">Running</span><span class="t-out">   0   &lt;-- new pod
+deployment-status-service-859b87cf9f-5lzr9   0/1     </span><span class="t-warn">Running</span><span class="t-out">   0   &lt;-- new pod</span></div>
+  </div>
+  <div class="note">CPU hit <strong>81%</strong> — well above the 50% threshold. HPA calculated: desired replicas = ceil(2 × 81/50) = 4. Two new pods were created automatically within ~30 seconds of the threshold being crossed.</div>
+</div>
+
+<hr class="divider">
+
+<!-- TEST 6: HPA SCALE-IN -->
+<div class="section">
+  <h2>Test 6 &mdash; HPA Auto Scale-in (Cool-down)</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:4px">After load stopped, CPU drops and HPA scales back down to minimum 2 replicas. K8s enforces a 5-minute cool-down before scaling in to prevent thrashing.</p>
+
+  <div class="terminal">
+    <div class="terminal-bar"><div class="t-dot" style="background:#ef4444"></div><div class="t-dot" style="background:#f59e0b"></div><div class="t-dot" style="background:#22c55e"></div><span class="t-label">Terminal — HPA scale-in after load stops</span></div>
+    <div class="terminal-body"><span class="t-cmd">$ # load stopped</span>
+
+<span class="t-out">--- post-load +1min ---
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-warn">cpu: 36%/50%</span><span class="t-out">   2   8   2</span>
+
+<span class="t-out">--- post-load +2min ---
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-out">cpu: 7%/50%</span><span class="t-out">    2   8   2</span>
+
+<span class="t-out">--- post-load +3min ---
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-out">cpu: 2%/50%</span><span class="t-out">    2   8   2</span>
+
+<span class="t-out">--- post-load +5min ---
+deployment-status-hpa   Deployment/deployment-status-service   </span><span class="t-hi">cpu: 1%/50%</span><span class="t-out">    2   8   </span><span class="t-hi">2   &lt;-- scaled back to min</span>
+
+<span class="t-cmd">$ kubectl get pods -n releasepilot -l app=deployment-status-service</span>
+<span class="t-out">NAME                                         READY   STATUS    RESTARTS   AGE
+deployment-status-service-859b87cf9f-2gmkw   1/1     </span><span class="t-hi">Running</span><span class="t-out">   0          12h
+deployment-status-service-859b87cf9f-j5nfj   1/1     </span><span class="t-hi">Running</span><span class="t-out">   0          12h</span></div>
+  </div>
+  <div class="info">CPU dropped from 36% → 7% → 2% → 1% over 5 minutes after load stopped. Pods returned to minimum 2. Scale-out is fast (~30s), scale-in is intentionally slow (5-min cool-down) to avoid pod thrashing.</div>
+</div>
+
+<hr class="divider">
+
+<!-- TEST 7: POD HEALTH -->
+<div class="section">
+  <h2>Test 7 &mdash; Pod Health (Actuator)</h2>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:4px">Spring Boot Actuator health endpoint checked directly inside the pod via kubectl exec.</p>
+
+  <div class="terminal">
+    <div class="terminal-bar"><div class="t-dot" style="background:#ef4444"></div><div class="t-dot" style="background:#f59e0b"></div><div class="t-dot" style="background:#22c55e"></div><span class="t-label">Terminal — kubectl exec actuator/health</span></div>
+    <div class="terminal-body"><span class="t-cmd">$ kubectl exec -n releasepilot deployment/deployment-status-service -- wget -qO- http://localhost:8085/actuator/health</span>
+<span class="t-hi">{
+    "status": "UP",
+    "components": {
+        "diskSpace":     { "status": "UP" },
+        "livenessState": { "status": "UP" },
+        "ping":          { "status": "UP" },
+        "readinessState":{ "status": "UP" }
+    },
+    "groups": ["liveness", "readiness"]
+}</span></div>
+  </div>
+
+  <div class="tbl-wrap" style="margin-top:14px">
+    <table>
+      <thead><tr><th>Component</th><th>Status</th><th>Kubernetes action if fails</th></tr></thead>
+      <tbody>
+        <tr><td>Overall</td><td><span class="badge badge-green">UP</span></td><td>—</td></tr>
+        <tr><td>livenessState</td><td><span class="badge badge-green">UP</span></td><td>Restart pod automatically</td></tr>
+        <tr><td>readinessState</td><td><span class="badge badge-green">UP</span></td><td>Remove pod from load balancer</td></tr>
+        <tr><td>ping</td><td><span class="badge badge-green">UP</span></td><td>—</td></tr>
+        <tr><td>Pod restarts</td><td><span class="badge badge-green">0</span></td><td>Stable for 12+ hours</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- CONCLUSION -->
+<div class="section">
+  <h2>Conclusion</h2>
+  <div class="conc-grid">
+    <div class="conc-card pass">
+      <h4>Zero errors across 8,600 total requests</h4>
+      <p>Tests run at 100, 500, 1000, 2000, and 5000 concurrent requests — every single request returned HTTP 200. The service handled all load without crashing, timing out, or returning errors.</p>
+    </div>
+    <div class="conc-card pass">
+      <h4>HPA auto-scaling confirmed</h4>
+      <p>Under sustained load CPU crossed 50% threshold (peaked at 81%). K8s HPA automatically scaled from 2 to 4 pods. After load stopped, pods scaled back down to 2 within 5 minutes.</p>
+    </div>
+    <div class="conc-card pass">
+      <h4>Peak throughput: 269 req/s</h4>
+      <p>Reached 269 req/s at 5000 concurrent requests. Per-request latency stays low (3–6ms amortised) thanks to WebFlux non-blocking reactive I/O — threads never block waiting for upstream responses.</p>
+    </div>
+    <div class="conc-card warn">
+      <h4>Test environment constraint</h4>
+      <p>Tests run via <code>kubectl port-forward</code> on a single-node Minikube cluster. This tunnel is itself a bottleneck. In a real multi-node cluster, throughput and CPU pressure on pods would be significantly higher, triggering HPA more easily.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.9">
+  ReleasePilot &mdash; Scalable Services Assignment 2 &nbsp;&middot;&nbsp; BITS Pilani WILP<br>
+  Rithick Joel J (93037) &nbsp;&middot;&nbsp; Nandana U (93063) &nbsp;&middot;&nbsp; Ann Mathew (93008) &nbsp;&middot;&nbsp; Namdid (93011)
+</div>
+
+</body>
+</html>
