@@ -1,0 +1,22 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: deployment-status-service
+  main:
+    web-application-type: reactive
+
+deployment-orchestration:
+  base-url: ${DEPLOY_ORCH_URL:http://localhost:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true

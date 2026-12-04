@@ -38,6 +38,12 @@ export const notificationsApi = {
   markAllRead: () => api.patch('/api/v1/notifications/read-all'),
 }
 
+export const statusApi = {
+  summary: () => api.get('/api/v1/status/summary'),
+  active: () => api.get('/api/v1/status/active'),
+  getById: (id) => api.get(`/api/v1/status/${id}`),
+}
+
 export const systemApi = {
   healthRelease: () => api.get('/health/release'),
   healthDeployment: () => api.get('/health/deployment'),

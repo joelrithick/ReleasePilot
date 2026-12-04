@@ -107,6 +107,8 @@ services:
         condition: service_healthy
       notification-service:
         condition: service_started
+      deployment-status-service:
+        condition: service_healthy
     networks:
       - releasepilot-net
 
@@ -226,6 +228,27 @@ services:
         condition: service_healthy
     networks:
       - releasepilot-net
+
+  deployment-status-service:
+    image: joelrithick/releasepilot-deployment-status-service:${VERSION:-1.0.0}
+    build:
+      context: ./deployment-status-service
+    container_name: deployment-status-service
+    ports:
+      - "8085:8085"
+    environment:
+      DEPLOY_ORCH_URL: http://deployment-orchestration-service:8082
+    depends_on:
+      deployment-orchestration-service:
+        condition: service_healthy
+    networks:
+      - releasepilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
 
 networks:
   releasepilot-net:

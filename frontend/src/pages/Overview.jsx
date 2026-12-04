@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { releasesApi, deploymentsApi, notificationsApi } from '../api'
 import { KpiCard, Loading, Empty, RolloutBar, StatusBadge, fmtDate } from '../components/ui'
 
@@ -105,22 +105,61 @@ export default function Overview() {
           {statusCounts.length === 0 ? (
             <Empty text="No deployments yet." />
           ) : (
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={statusCounts} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                <XAxis dataKey="name" tick={{ fill: '#9ca3af', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ background: '#111827', border: '1px solid #374151', borderRadius: 8 }}
-                  labelStyle={{ color: '#f3f4f6' }}
-                  itemStyle={{ color: '#9ca3af' }}
-                />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                  {statusCounts.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="flex items-center gap-6">
+              {/* Donut */}
+              <div className="relative shrink-0" style={{ width: 160, height: 160 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusCounts}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={52}
+                      outerRadius={72}
+                      paddingAngle={3}
+                      dataKey="count"
+                      strokeWidth={0}
+                    >
+                      {statusCounts.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{ background: '#0c1726', border: '1px solid rgba(79,142,247,.25)', borderRadius: 8, fontSize: 12 }}
+                      labelStyle={{ color: '#e2e8f0' }}
+                      itemStyle={{ color: '#94a3b8' }}
+                      formatter={(value, name) => [value, name]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                {/* centre total */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-2xl font-bold text-white">{deployments.length}</span>
+                  <span className="text-xs text-gray-500 mt-0.5">total</span>
+                </div>
+              </div>
+
+              {/* Legend */}
+              <div className="flex flex-col gap-2.5 flex-1">
+                {statusCounts.map((s, i) => (
+                  <div key={i} className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color }} />
+                      <span className="text-xs text-gray-400 truncate">{s.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="w-20 h-1.5 rounded-full overflow-hidden bg-gray-800">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${Math.round((s.count / deployments.length) * 100)}%`, background: s.color }}
+                        />
+                      </div>
+                      <span className="text-xs font-semibold text-white w-4 text-right">{s.count}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       </div>
